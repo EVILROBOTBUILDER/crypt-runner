@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#080812" />
+    <meta name="description" content="Crypt Runner - an original-code run-and-gun arcade homage." />
+    <title>Crypt Runner — Original Arcade Run-and-Gun</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23080812'/%3E%3Cpath fill='%23ffc857' d='M12 5h8v3h3v16h-3v3h-8v-3H9V8h3z'/%3E%3Cpath fill='%23080812' d='M13 11h6v3h-6zm0 6h6v3h-6z'/%3E%3C/svg%3E" />
+    <style>
+      :root {
+        --ink: #f3e9d2;
+        --gold: #ffc857;
+        --bone: #d9d0b8;
+        --blood: #e05c5c;
+        --panel: rgba(10, 10, 24, 0.94);
+      }
+      * { box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; margin: 0; background: #03040a; color: var(--ink); overflow: hidden; font-family: 'Trebuchet MS', system-ui, sans-serif; }
+      body { display: grid; place-items: center; overscroll-behavior: none; touch-action: none; }
+      #app { position: relative; width: min(100vw, 177.78vh); height: min(100vh, 56.25vw); overflow: hidden; background: #080812; box-shadow: 0 0 100px #000 inset; }
+      canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
+      .hidden { display: none !important; }
+      .screen { position: absolute; inset: 0; display: grid; place-items: center; padding: clamp(10px, 3vh, 30px); background: radial-gradient(ellipse at 50% 42%, rgba(24, 18, 40, .70), rgba(2, 3, 10, .95)); }
+      .title-inner { width: min(760px, 94%); text-align: center; }
+      .kicker { margin: 0 0 6px; font-size: clamp(9px, 1.5vh, 14px); letter-spacing: .42em; color: var(--gold); font-weight: 700; }
+      .wordmark { margin: 0; font-weight: 900; font-size: clamp(36px, 9vh, 88px); line-height: .96; letter-spacing: .07em; text-shadow: 0 0 34px rgba(255, 200, 87, .28); }
+      .wordmark .a { color: var(--bone); }
+      .wordmark .b { color: var(--gold); }
+      .wordmark.small { font-size: clamp(30px, 7vh, 64px); }
+      .rule { height: 2px; margin: clamp(10px, 2.2vh, 22px) auto; width: min(560px, 90%); background: linear-gradient(90deg, transparent, var(--gold), var(--blood), transparent); }
+      .subtitle { margin: 0 0 12px; font-size: clamp(11px, 1.9vh, 17px); color: #c4b89f; line-height: 1.45; }
+      .btn { font-weight: 800; letter-spacing: .12em; cursor: pointer; border: 2px solid var(--gold); color: #170e02; background: var(--gold); border-radius: 4px; padding: clamp(7px, 1.5vh, 14px) clamp(16px, 3vw, 34px); font-size: clamp(12px, 2vh, 18px); box-shadow: 0 0 24px rgba(255,200,87,.25); transition: transform .12s, filter .12s; }
+      .btn:hover, .btn:focus-visible { transform: translateY(-2px); filter: brightness(1.12); }
+      .btn.ghost { background: transparent; color: var(--ink); border-color: #6d5e7c; box-shadow: none; }
+      .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .controls { margin: clamp(10px, 2vh, 20px) auto 0; display: grid; gap: 5px; width: min(650px, 96%); font-size: clamp(9px, 1.6vh, 14px); color: #b2a894; }
+      .controls div { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+      kbd { font-size: .88em; background: #211b35; border: 1px solid #5a4970; border-bottom-width: 3px; border-radius: 4px; padding: 2px 7px; color: #f0e5cd; }
+      .score-table { margin: clamp(8px, 1.8vh, 16px) auto 0; width: min(600px, 95%); border: 1px solid #4a3a58; border-radius: 6px; background: rgba(8,6,18,.78); padding: 8px 14px; }
+      .score-table h3 { margin: 0 0 6px; font-size: clamp(9px, 1.5vh, 13px); color: var(--gold); letter-spacing: .24em; }
+      .score-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: clamp(8px, 1.4vh, 13px); }
+      .score-grid span { display: block; color: #9c90ab; }
+      .score-grid b { color: var(--ink); font-size: 1.15em; }
+      .credits { margin: 10px 0 0; font-size: clamp(8px, 1.3vh, 12px); color: #7d728e; }
+      #hud { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; padding: clamp(6px, 1.5vh, 15px) clamp(8px, 2vw, 22px); pointer-events: none; text-shadow: 0 2px 6px #000; }
+      .stat { display: flex; flex-direction: column; gap: 1px; }
+      .stat.label { font-size: clamp(7px, 1.2vh, 11px); letter-spacing: .2em; color: #a89bb3; }
+      .stat.value { font-size: clamp(13px, 2.7vh, 25px); font-weight: 800; color: var(--ink); }
+      .hud-right { display: flex; gap: clamp(8px, 2vw, 20px); align-items: center; }
+      .lives, .armor { font-size: clamp(12px, 2.4vh, 22px); color: var(--gold); letter-spacing: .08em; }
+      .hud-btns { display: flex; gap: 7px; pointer-events: auto; }
+      .icon-btn { width: clamp(28px, 4.4vh, 40px); height: clamp(28px, 4.4vh, 40px); border-radius: 4px; border: 1px solid #5a4970; background: rgba(10,8,24,.82); color: #e8dcc5; cursor: pointer; font-size: clamp(10px, 1.6vh, 15px); }
+      .panel { width: min(580px, 94%); background: var(--panel); border: 1px solid #5a4970; border-radius: 8px; padding: clamp(14px, 3vh, 28px); text-align: center; box-shadow: 0 20px 70px rgba(0,0,0,.65); }
+      .panel h2 { margin: 0 0 10px; color: var(--gold); letter-spacing: .12em; font-size: clamp(20px, 4vh, 36px); }
+      .panel p, .panel li { font-size: clamp(11px, 1.8vh, 16px); color: #c9bdaa; line-height: 1.5; }
+      .panel ul { text-align: left; padding-left: 1.2em; margin: 8px 0 16px; }
+      .stats { display: flex; justify-content: center; gap: clamp(12px, 4vw, 46px); margin: clamp(8px, 2vh, 20px) 0; }
+      .stat.value.big { font-size: clamp(20px, 4.2vh, 38px); color: var(--gold); }
+      .banner { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; background: rgba(2,3,10,.48); }
+      .banner h2 { margin: 0; font-size: clamp(28px, 6.5vh, 62px); color: var(--gold); text-shadow: 0 0 28px rgba(255,200,87,.42); letter-spacing: .08em; }
+      .banner p { margin: 8px 0 0; font-size: clamp(11px, 2vh, 17px); color: #e0d6c2; }
+      .touch-btn { position: absolute; bottom: clamp(10px, 2.5vh, 26px); width: clamp(52px, 9vh, 82px); height: clamp(52px, 9vh, 82px); border-radius: 12px; border: 2px solid #765f8e; background: rgba(30,20,48,.6); color: #f0e5cd; font-weight: 900; font-size: clamp(13px, 2.1vh, 20px); touch-action: none; user-select: none; }
+      #touch-left { left: clamp(10px, 2vw, 24px); }
+      #touch-right { left: clamp(70px, 12vw, 120px); }
+      #touch-jump { right: clamp(74px, 13vw, 130px); border-color: var(--bone); }
+      #touch-fire { right: clamp(10px, 2vw, 24px); border-color: var(--gold); color: var(--gold); }
+      @media (max-width: 720px) {
+        .score-grid { grid-template-columns: repeat(2, 1fr); }
+        .controls { font-size: 10px; }
+        .credits { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Crypt Runner arcade game screen"></canvas>
+
+      <div id="hud" class="hidden">
+        <div class="stat"><span class="stat label">SCORE</span><span id="hud-score" class="stat value">0</span></div>
+        <div class="stat"><span class="stat label">CRYPT</span><span id="hud-level" class="stat value">1</span></div>
+        <div class="stat"><span class="stat label">TIME</span><span id="hud-time" class="stat value">120</span></div>
+        <div class="hud-right">
+          <div class="stat"><span class="stat label">BEST</span><span id="hud-best" class="stat value">0</span></div>
+          <div id="hud-armor" class="armor" aria-label="Armor"></div>
+          <div id="hud-lives" class="lives" aria-label="Lives remaining"></div>
+          <div class="hud-btns">
+            <button id="btn-mute" class="icon-btn" aria-label="Toggle sound" title="Mute (M)">♪</button>
+            <button id="btn-pause" class="icon-btn" aria-label="Pause" title="Pause (P)">II</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="screen-title" class="screen">
+        <div class="title-inner">
+          <p class="kicker">AN ORIGINAL-CODE ARCADE HOMAGE</p>
+          <h1 class="wordmark"><span class="a">CRYPT</span> <span class="b">RUNNER</span></h1>
+          <div class="rule"></div>
+          <p class="subtitle">Carry the lance through three crypts. Leap the pits, outpace the winged swarm,<br />and break the guardian at the end of each hall.</p>
+          <div class="btn-row">
+            <button id="btn-play" class="btn">START RUN</button>
+            <button id="btn-how" class="btn ghost">FIELD GUIDE</button>
+          </div>
+          <div class="controls">
+            <div><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> move · <kbd>SPACE</kbd> / <kbd>↑</kbd> variable jump · <kbd>J</kbd> throw lance</div>
+            <div><kbd>P</kbd> pause · <kbd>M</kbd> mute · <kbd>ENTER</kbd> start or restart</div>
+          </div>
+          <div class="score-table">
+            <h3>FIELD SCORE</h3>
+            <div class="score-grid">
+              <div><span>SHAMBLER</span><b>100</b></div>
+              <div><span>CRYPT WING</span><b>150</b></div>
+              <div><span>THORN CASTER</span><b>220</b></div>
+              <div><span>GUARDIAN</span><b>2000</b></div>
+            </div>
+          </div>
+          <p class="credits">Original code, hand-built pixel geometry, synthesized sound. No borrowed sprites, names or audio.</p>
+        </div>
+      </section>
+
+      <section id="screen-how" class="screen hidden">
+        <div class="panel">
+          <h2>Field guide</h2>
+          <ul>
+            <li>Run with <kbd>←</kbd>/<kbd>→</kbd> or <kbd>A</kbd>/<kbd>D</kbd>. Hold jump longer for a higher arc; release early for a hop.</li>
+            <li><kbd>J</kbd> throws the lance. At most three lances are in flight, so pick your shots.</li>
+            <li>Armor absorbs hits: bronze 2, silver 3, gold 4. A hit strips the current tier after its last point, grants brief invulnerability, and knocks you back.</li>
+            <li>Gold armor shards restore or upgrade your tier. Time left on the clock becomes bonus score at the crypt exit.</li>
+            <li>Three lives. Falling into a pit or losing all armor restarts the current crypt. After crypt three, the run loops harder.</li>
+          </ul>
+          <button id="btn-how-back" class="btn">BACK</button>
+        </div>
+      </section>
+
+      <section id="screen-over" class="screen hidden">
+        <div class="title-inner">
+          <p class="kicker">THE CRYPT KEEPS ITS TROPHY</p>
+          <h1 class="wordmark small"><span class="a">RUN</span> <span class="b">ENDED</span></h1>
+          <div class="stats">
+            <div class="stat"><span class="stat label">SCORE</span><span id="final-score" class="stat value big">0</span></div>
+            <div class="stat"><span class="stat label">CRYPT</span><span id="final-level" class="stat value big">1</span></div>
+            <div class="stat"><span class="stat label">BEST</span><span id="final-best" class="stat value big">0</span></div>
+          </div>
+          <div class="btn-row"><button id="btn-restart" class="btn">RUN AGAIN</button><button id="btn-title" class="btn ghost">TITLE</button></div>
+          <p class="credits">Press <kbd>ENTER</kbd> to run again</p>
+        </div>
+      </section>
+
+      <section id="screen-pause" class="screen hidden">
+        <div class="panel">
+          <h2>PAUSED</h2>
+          <p>The crypt holds its breath.</p>
+          <button id="btn-resume" class="btn">RESUME</button>
+        </div>
+      </section>
+
+      <div id="banner" class="banner hidden"><h2 id="banner-title">CRYPT I</h2><p id="banner-sub"></p></div>
+      <button id="touch-left" class="touch-btn hidden" aria-label="Move left">◀</button>
+      <button id="touch-right" class="touch-btn hidden" aria-label="Move right">▶</button>
+      <button id="touch-jump" class="touch-btn hidden" aria-label="Jump">JMP</button>
+      <button id="touch-fire" class="touch-btn hidden" aria-label="Throw lance">LANCE</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
